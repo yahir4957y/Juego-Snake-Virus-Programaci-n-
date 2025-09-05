@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snaker Virus & Programación</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            padding-top: 40px; /* 🔹 Espacio extra arriba para que no se tape el título */
+            background: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"%3E%3Cdefs%3E%3Cpattern id="stars" width="50" height="50" patternUnits="userSpaceOnUse"%3E%3Ccircle cx="25" cy="25" r="2" fill="%23ffffff" opacity="0.5"/%3E%3Ccircle cx="10" cy="10" r="1" fill="%23ffffff" opacity="0.3"/%3E%3Ccircle cx="40" cy="40" r="1.5" fill="%23ffffff" opacity="0.4"/%3E%3C/pattern%3E%3C/defs%3E%3Crect width="100%" height="100%" fill="%23000" /%3E%3Crect width="100%" height="100%" fill="url(%23stars)" /%3E%3C/svg%3E') no-repeat center center fixed;
+            background-size: cover;
+            font-family: 'Orbitron', sans-serif;
+            color: #00eaff;
+        }
+        #gameContainer {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        canvas {
+            border: 4px double #ff00ff;
+            background: radial-gradient(circle, #001f3f, #000);
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+            border-radius: 10px;
+        }
+        #header {
+    margin-top: 50px;
+}
+
+       #header {
+    font-size: 36px; /* un poco más pequeño */
+    text-shadow: 0 0 15px #00eaff, 0 0 25px #ff00ff;
+    margin: 10px auto 20px auto; /* agrega espacio arriba */
+    text-align: center;
+    letter-spacing: 2px;
+    white-space: normal; /* permite salto de línea */
+    max-width: 95vw; /* más flexible en pantallas pequeñas */
+    line-height: 1.2; /* mejora la lectura */
+}
+
+        #scoreBoard {
+            font-size: 26px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #00eaff, 0 0 15px #ff00ff;
+            display: flex;
+            justify-content: space-between;
+            width: 600px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #ff00ff;
+        }
+        #buttonContainer {
+            display: flex;
+            flex-direction: column;
+            margin-left: 20px;
+        }
+        .button {
+            padding: 10px 20px;
+            font-size: 18px;
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(45deg, #ff00ff, #00eaff);
+            color: #000;
+            border: 2px solid #00eaff;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin: 5px 0;
+            text-shadow: 0 0 5px #fff;
+        }
+        .button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #00eaff, 0 0 30px #ff00ff;
+        }
+        #colorSelector {
+            padding: 10px;
+            font-size: 18px;
+            font-family: 'Orbitron', sans-serif;
+            background: #333;
+            color: #00eaff;
+            border: 2px solid #ff00ff;
+            border-radius: 8px;
+            margin: 5px 0;
+            cursor: pointer;
+        }
+        #gameOverMessage, #levelMessage, #winMessage {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 36px;
+            color: #00eaff;
+            text-shadow: 0 0 15px #00eaff, 0 0 25px #ff00ff;
+            text-align: center;
+            display: none;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 10px;
+            border: 3px solid #ff00ff;
+        }
+        #startButton, #pauseButton {
+            display: block;
+        }
+        #restartButton, #continueButton, #exitButton, #exitButtonWin {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="header">Snaker Virus & Programación</div>
+    <div id="scoreBoard">
+        <span id="level">Nivel: 1</span>
+        <span id="icons">Iconos: 0</span>
+        <span id="timer">Tiempo: 30s</span>
+        <span id="totalTime">Tiempo Total: 0s</span>
+    </div>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="600" height="600"></canvas>
+        <div id="buttonContainer">
+            <select id="colorSelector">
+                <option value="#ff00ff">Magenta</option>
+                <option value="#00eaff">Cian</option>
+                <option value="#ff0000">Rojo</option>
+                <option value="#ffd700">Dorado</option>
+            </select>
+            <button id="startButton" class="button">Comenzar</button>
+            <button id="pauseButton" class="button">Pausar</button>
+            <button id="restartButton" class="button">Reiniciar</button>
+        </div>
+        <div id="gameOverMessage">¡Game Over!<br>Nivel: <span id="finalLevel">1</span><br>Iconos: <span id="finalIcons">0</span><br>Tiempo Total: <span id="finalTime">0s</span></div>
+        <div id="levelMessage">¡Felicidades, nivel completado! 🎉<br>Nivel: <span id="levelCompleted">1</span><br>Iconos: <span id="levelIcons">0</span><br>¿Continuar o salir?<br><button id="continueButton" class="button">Continuar</button><button id="exitButton" class="button">Salir</button></div>
+        <div id="winMessage">¡Ganaste el juego! 🏆<br>Iconos totales: <span id="winIcons">0</span><br>Tiempo total: <span id="winTime">0s</span><br>¡Eres un pro!<br><button id="exitButtonWin" class="button">Volver al menú</button></div>
+    </div>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const levelBoard = document.getElementById('level');
+        const iconsBoard = document.getElementById('icons');
+        const timerBoard = document.getElementById('timer');
+        const totalTimeBoard = document.getElementById('totalTime');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+        const levelMessage = document.getElementById('levelMessage');
+        const winMessage = document.getElementById('winMessage');
+        const finalLevel = document.getElementById('finalLevel');
+        const finalIcons = document.getElementById('finalIcons');
+        const finalTime = document.getElementById('finalTime');
+        const levelCompleted = document.getElementById('levelCompleted');
+        const levelIcons = document.getElementById('levelIcons');
+        const winIcons = document.getElementById('winIcons');
+        const winTime = document.getElementById('winTime');
+        const startButton = document.getElementById('startButton');
+        const pauseButton = document.getElementById('pauseButton');
+        const restartButton = document.getElementById('restartButton');
+        const continueButton = document.getElementById('continueButton');
+        const exitButton = document.getElementById('exitButton');
+        const exitButtonWin = document.getElementById('exitButtonWin');
+        const colorSelector = document.getElementById('colorSelector');
+
+        // Configuración
+        const snakeSize = 10;
+        let speed = 2;
+        let snake = [];
+        let direction = { dx: 1, dy: 0 };
+        let foods = [];
+        let traps = [];
+        let iconsCollected = 0;
+        let totalIcons = 0;
+        let level = 1;
+        const timePerLevel = 30;
+        let levelTime = timePerLevel;
+        const maxLevels = 5;
+        let totalTime = 0;
+        let maxTraps = 3;
+        let gameRunning = false;
+        let isPaused = false;
+        let lastTime = 0;
+        let foodInterval;
+        let timerInterval;
+        let snakeColor = '#ff00ff';
+
+        function initGame() {
+            snake = [];
+            for (let i = 0; i < 5; i++) {
+                snake.push({ x: canvas.width / 2 - i * snakeSize * 8, y: canvas.height / 2 });
+            }
+            direction = { dx: 1, dy: 0 };
+            iconsCollected = 0;
+            totalIcons = 0;
+            level = 1;
+            levelTime = timePerLevel;
+            speed = 2;
+            maxTraps = 3;
+            totalTime = 0;
+            updateLevel();
+            updateIcons();
+            updateTimer();
+            updateTotalTime();
+            foods = [];
+            traps = [];
+            generateFood();
+            generateTrap();
+            gameOverMessage.style.display = 'none';
+            levelMessage.style.display = 'none';
+            winMessage.style.display = 'none';
+            startButton.style.display = 'none';
+            pauseButton.style.display = 'block';
+            pauseButton.textContent = 'Pausar';
+            restartButton.style.display = 'none';
+            continueButton.style.display = 'none';
+            exitButton.style.display = 'none';
+            exitButtonWin.style.display = 'none';
+            colorSelector.style.display = 'block';
+            gameRunning = true;
+            isPaused = false;
+            lastTime = performance.now();
+            clearInterval(foodInterval);
+            clearInterval(timerInterval);
+            foodInterval = setInterval(generateFood, 3000);
+            timerInterval = setInterval(() => {
+                if (!isPaused && levelMessage.style.display !== 'block' && winMessage.style.display !== 'block') {
+                    totalTime++;
+                    levelTime = Math.max(0, levelTime - 1);
+                    updateTimer();
+                    updateTotalTime();
+                    if (levelTime <= 0) {
+                        level++;
+                        if (level > maxLevels) {
+                            showWinMessage();
+                        } else {
+                            showLevelMessage();
+                            speed += 0.2;
+                            maxTraps = Math.min(maxTraps + 1, 6);
+                            iconsCollected = 0;
+                            levelTime = timePerLevel;
+                            updateIcons();
+                            updateLevel();
+                            foods = [];
+                            traps = [];
+                            generateFood();
+                            generateTrap();
+                        }
+                    }
+                }
+            }, 1000);
+            requestAnimationFrame(update);
+        }
+
+        function generateFood() {
+            if (foods.length >= 5) return;
+            const newFood = {
+                x: Math.random() * (canvas.width - 40) + 20,
+                y: -20,
+                emoji: ['🐍', '☕', '🦀', '🐹', '🧑‍💻', '🐧', '🪟', '🍎', '🤖'][Math.floor(Math.random() * 9)],
+                dy: Math.random() * 1 + 0.5
+            };
+            foods.push(newFood);
+        }
+
+        function generateTrap() {
+            if (traps.length >= maxTraps) return;
+            let newTrap;
+            do {
+                newTrap = {
+                    x: Math.random() * (canvas.width - 40) + 20,
+                    y: Math.random() * (canvas.height - 40) + 20,
+                    emoji: ['🦠', '💀', '☣️'][Math.floor(Math.random() * 3)],
+                    dx: (Math.random() - 0.5) * 1.5,
+                    dy: (Math.random() - 0.5) * 1.5
+                };
+            } while (snake.some(segment => Math.hypot(newTrap.x - segment.x, newTrap.y - segment.y) < 80) || 
+                     foods.some(food => Math.hypot(newTrap.x - food.x, newTrap.y - food.y) < 80));
+            traps.push(newTrap);
+        }
+
+        function update(timestamp) {
+            if (!gameRunning || isPaused || levelMessage.style.display === 'block' || winMessage.style.display === 'block') return;
+
+            const deltaTime = Math.min((timestamp - lastTime) / 16.67, 2);
+            lastTime = timestamp;
+
+            // Mover serpiente
+            const head = { x: snake[0].x + direction.dx * speed * deltaTime, y: snake[0].y + direction.dy * speed * deltaTime };
+
+            // Colisión con bordes
+            if (head.x < snakeSize || head.x > canvas.width - snakeSize || head.y < snakeSize || head.y > canvas.height - snakeSize) {
+                endGame();
+                return;
+            }
+
+            // Colisión con cuerpo
+            for (let i = 8; i < snake.length; i++) {
+                if (Math.hypot(head.x - snake[i].x, head.y - snake[i].y) < snakeSize * 1.2) {
+                    endGame();
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            // Mover comidas
+            foods = foods.filter(food => {
+                food.y += food.dy * deltaTime;
+                if (food.y > canvas.height + 20) return false;
+                return true;
+            });
+
+            // Comer comidas
+            let ateFood = false;
+            foods = foods.filter(food => {
+                if (Math.hypot(head.x - food.x, head.y - food.y) < snakeSize + 20) {
+                    iconsCollected++;
+                    totalIcons++;
+                    updateIcons();
+                    ateFood = true;
+                    if (iconsCollected % 2 === 0) generateTrap();
+                    return false;
+                }
+                return true;
+            });
+
+            // Crecimiento
+            if (!ateFood) {
+                snake.pop();
+            }
+
+            // Mover trampas
+            traps.forEach(trap => {
+                trap.x += trap.dx * deltaTime;
+                trap.y += trap.dy * deltaTime;
+                if (trap.x < 0 || trap.x > canvas.width) trap.dx *= -1;
+                if (trap.y < 0 || trap.y > canvas.height) trap.dy *= -1;
+            });
+
+            // Colisión con trampas
+            for (let trap of traps) {
+                if (Math.hypot(head.x - trap.x, head.y - trap.y) < snakeSize + 15) {
+                    endGame();
+                    return;
+                }
+            }
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Serpiente
+            ctx.shadowColor = snakeColor;
+            ctx.shadowBlur = 10;
+            for (let i = 0; i < snake.length; i++) {
+                ctx.beginPath();
+                ctx.arc(snake[i].x, snake[i].y, snakeSize, 0, Math.PI * 2);
+                ctx.fillStyle = i === 0 ? snakeColor : `rgba(${parseInt(snakeColor.slice(1,3),16)},${parseInt(snakeColor.slice(3,5),16)},${parseInt(snakeColor.slice(5,7),16)},${1 - i / snake.length})`;
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+
+            // Comidas
+            foods.forEach(food => {
+                const pulse = Math.sin(Date.now() / 300) * 5 + 25;
+                ctx.save();
+                ctx.translate(food.x, food.y);
+                ctx.rotate(Math.sin(Date.now() / 500) * 0.5);
+                ctx.font = `${pulse}px Arial`;
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 15;
+                ctx.fillStyle = '#ffd700';
+                ctx.fillText(food.emoji, -10, 10);
+                ctx.restore();
+            });
+
+            // Trampas
+            traps.forEach(trap => {
+                const trapPulse = Math.sin(Date.now() / 200) * 5 + 20;
+                ctx.save();
+                ctx.translate(trap.x, trap.y);
+                ctx.rotate(Math.cos(Date.now() / 400) * 0.3);
+                ctx.font = `${trapPulse}px Arial`;
+                ctx.shadowColor = '#ff00ff';
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = '#ff00ff';
+                ctx.fillText(trap.emoji, -10, 10);
+                ctx.restore();
+            });
+        }
+
+        function updateLevel() {
+            levelBoard.textContent = `Nivel: ${level}`;
+            finalLevel.textContent = level;
+            levelCompleted.textContent = level;
+        }
+
+        function updateIcons() {
+            iconsBoard.textContent = `Iconos: ${iconsCollected}`;
+            finalIcons.textContent = iconsCollected;
+            levelIcons.textContent = iconsCollected;
+            winIcons.textContent = totalIcons;
+        }
+
+        function updateTimer() {
+            timerBoard.textContent = `Tiempo: ${levelTime}s`;
+        }
+
+        function updateTotalTime() {
+            totalTimeBoard.textContent = `Tiempo Total: ${totalTime}s`;
+            finalTime.textContent = `${totalTime}s`;
+            winTime.textContent = `${totalTime}s`;
+        }
+
+        function showLevelMessage() {
+            gameRunning = false;
+            isPaused = true;
+            clearInterval(foodInterval);
+            clearInterval(timerInterval);
+            levelMessage.style.display = 'block';
+            continueButton.style.display = 'inline-block';
+            exitButton.style.display = 'inline-block';
+            pauseButton.style.display = 'none';
+        }
+
+        function showWinMessage() {
+            gameRunning = false;
+            isPaused = true;
+            clearInterval(foodInterval);
+            clearInterval(timerInterval);
+            winMessage.style.display = 'block';
+            exitButtonWin.style.display = 'inline-block';
+            pauseButton.style.display = 'none';
+        }
+
+        function endGame() {
+            gameRunning = false;
+            isPaused = false;
+            clearInterval(foodInterval);
+            clearInterval(timerInterval);
+            gameOverMessage.style.display = 'block';
+            restartButton.style.display = 'block';
+            colorSelector.style.display = 'block';
+            startButton.style.display = 'none';
+            pauseButton.style.display = 'none';
+        }
+
+        // Controles
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning || isPaused || levelMessage.style.display === 'block' || winMessage.style.display === 'block') return;
+            if (e.key === 'ArrowRight' && direction.dx !== -1) direction = { dx: 1, dy: 0 };
+            if (e.key === 'ArrowLeft' && direction.dx !== 1) direction = { dx: -1, dy: 0 };
+            if (e.key === 'ArrowUp' && direction.dy !== 1) direction = { dx: 0, dy: -1 };
+            if (e.key === 'ArrowDown' && direction.dy !== -1) direction = { dx: 0, dy: 1 };
+        });
+
+        // Selector de color
+        colorSelector.addEventListener('change', (e) => {
+            snakeColor = e.target.value;
+        });
+
+        // Botones
+        startButton.addEventListener('click', initGame);
+        restartButton.addEventListener('click', initGame);
+        pauseButton.addEventListener('click', () => {
+            if (!gameRunning || levelMessage.style.display === 'block' || winMessage.style.display === 'block') return;
+            isPaused = !isPaused;
+            pauseButton.textContent = isPaused ? 'Reanudar' : 'Pausar';
+            if (!isPaused) {
+                lastTime = performance.now();
+                requestAnimationFrame(update);
+            }
+        });
+        continueButton.addEventListener('click', () => {
+            levelMessage.style.display = 'none';
+            continueButton.style.display = 'none';
+            exitButton.style.display = 'none';
+            pauseButton.style.display = 'block';
+            gameRunning = true;
+            isPaused = false;
+            foods = [];
+            traps = [];
+            generateFood();
+            generateTrap();
+            foodInterval = setInterval(generateFood, 3000);
+            timerInterval = setInterval(() => {
+                if (!isPaused && levelMessage.style.display !== 'block' && winMessage.style.display !== 'block') {
+                    totalTime++;
+                    levelTime = Math.max(0, levelTime - 1);
+                    updateTimer();
+                    updateTotalTime();
+                    if (levelTime <= 0) {
+                        level++;
+                        if (level > maxLevels) {
+                            showWinMessage();
+                        } else {
+                            showLevelMessage();
+                            speed += 0.2;
+                            maxTraps = Math.min(maxTraps + 1, 6);
+                            iconsCollected = 0;
+                            levelTime = timePerLevel;
+                            updateIcons();
+                            updateLevel();
+                            foods = [];
+                            traps = [];
+                            generateFood();
+                            generateTrap();
+                        }
+                    }
+                }
+            }, 1000);
+            lastTime = performance.now();
+            requestAnimationFrame(update);
+        });
+        exitButton.addEventListener('click', () => {
+            levelMessage.style.display = 'none';
+            continueButton.style.display = 'none';
+            exitButton.style.display = 'none';
+            startButton.style.display = 'block';
+            pauseButton.style.display = 'none';
+            colorSelector.style.display = 'block';
+            restartButton.style.display = 'none';
+            gameRunning = false;
+            isPaused = false;
+        });
+        exitButtonWin.addEventListener('click', () => {
+            winMessage.style.display = 'none';
+            exitButtonWin.style.display = 'none';
+            startButton.style.display = 'block';
+            pauseButton.style.display = 'none';
+            colorSelector.style.display = 'block';
+            restartButton.style.display = 'none';
+            gameRunning = false;
+            isPaused = false;
+        });
+
+        // Mostrar botón de inicio y selector
+        startButton.style.display = 'block';
+        colorSelector.style.display = 'block';
+        pauseButton.style.display = 'none';
+    </script>
+</body>
+</html>
